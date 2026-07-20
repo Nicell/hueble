@@ -168,3 +168,61 @@ test("stops loading a saved bridge after ten seconds", () => {
   assert.equal(messages.at(-1).STATE, 6);
   assert.equal(messages.at(-1).STATUS_TEXT, "Can't reach the bridge");
 });
+
+test("hydrates the remembered room before sending its first ready snapshot", () => {
+  const clock = scheduler();
+  const messages = [];
+  const detailCalls = [];
+  const credentials = {
+    address: "http://192.168.1.2", applicationKey: "saved-key"
+  };
+  const companion = companionModule.create({
+    api: {
+      resources: (auth, callback) => callback(null, {
+        groups: {
+          "1": {name: "Office", type: "Room", lights: ["1"],
+                state: {any_on: true}, action: {on: true, bri: 254}},
+          "2": {name: "Bedroom", type: "Room", lights: ["2"],
+                state: {any_on: true}, action: {on: true, bri: 180}}
+        },
+        lights: {
+          "1": {state: {on: true, reachable: true, bri: 254,
+                        ct: 250, colormode: "ct"}},
+          "2": {state: {on: true, reachable: true, bri: 180,
+                        ct: 350, colormode: "ct"}}
+        },
+        scenes: {
+          office: {name: "Concentrate", group: "1"},
+          bedroom: {name: "Relax", group: "2"}
+        }
+      }),
+      sceneDetails: (auth, id, callback) => {
+        detailCalls.push(id);
+        callback(null, {lightstates: id === "bedroom" ?
+          {"2": {on: true, bri: 180, ct: 350}} :
+          {"1": {on: true, bri: 254, ct: 250}}});
+      }
+    },
+    storage: {
+      credentials: () => credentials,
+      selectedRoomId: () => "2",
+      setSelectedRoomId: () => {},
+      clearApplicationKey: () => {}
+    },
+    transport: {
+      send: message => messages.push({...message}),
+      clear: () => { messages.length = 0; }
+    },
+    setTimeout: clock.later,
+    clearTimeout: clock.cancel
+  });
+
+  companion.start();
+  const readyIndex = messages.findIndex(message => message.STATE === 5);
+  const bedroomIndex = messages.findIndex(message =>
+    message.SCENE_NAME === "Relax" && message.SCENE_ACTIVE === 1 &&
+    message.SCENE_COLOR_COUNT > 0);
+  assert.equal(detailCalls[0], "bedroom");
+  assert.ok(bedroomIndex >= 0 && bedroomIndex < readyIndex,
+            "active scene and gradient arrive before READY");
+});

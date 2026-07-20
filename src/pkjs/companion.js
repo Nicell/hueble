@@ -116,29 +116,74 @@ function create(options) {
     transport.send(message);
   }
 
-  function enrichScenePreviews(credentials, target) {
-    if (!api.sceneDetails || !target) return;
+  function updateActiveScenes(target) {
+    if (!target || !target.v1Lights) return [];
+    var previous = target.scenes.map(function (scene) { return scene.active; });
+    hueApi.inferV1ActiveScenes(target.scenes, target.v1Lights);
+    var changed = [];
+    target.scenes.forEach(function (scene, index) {
+      if (scene.active !== previous[index]) changed.push(index);
+    });
+    return changed;
+  }
+
+  function hydrateScenePreviews(credentials, target, predicate, notify,
+                                callback) {
+    if (!api.sceneDetails || !target || !target.v1Lights) {
+      if (callback) callback();
+      return;
+    }
+    var indices = [];
+    target.scenes.forEach(function (scene, index) {
+      if (!scene.v1DetailsLoaded && (!predicate || predicate(scene)))
+        indices.push(index);
+    });
+    if (!indices.length) {
+      if (callback) callback();
+      return;
+    }
     var cursor = 0;
     var active = 0;
-    function pump() {
-      while (active < 3 && cursor < target.scenes.length) {
-        (function (index) {
-          cursor++;
-          var scene = target.scenes[index];
-          if (scene.colors.length) return;
-          active++;
-          api.sceneDetails(credentials, scene.id, function (error, detail) {
-            active--;
-            if (!error) {
-              scene.colors = hueApi.v1ScenePreviewColors(detail);
-              if (model === target) sendScene(scene, index);
-            }
-            pump();
+    var remaining = indices.length;
+    function finishOne(index, error, detail) {
+      active--;
+      var scene = target.scenes[index];
+      if (!error && scene) {
+        scene.v1DetailsLoaded = true;
+        scene.v1Lightstates = detail && detail.lightstates || {};
+        scene.colors = hueApi.v1ScenePreviewColors(detail || {});
+        var changed = updateActiveScenes(target);
+        if (notify && model === target) {
+          var sent = {};
+          sendScene(scene, index);
+          sent[index] = true;
+          changed.forEach(function (changedIndex) {
+            if (!sent[changedIndex])
+              sendScene(target.scenes[changedIndex], changedIndex);
           });
-        })(cursor);
+        }
+      }
+      remaining--;
+      if (!remaining) {
+        if (callback) callback();
+        return;
+      }
+      pump();
+    }
+    function pump() {
+      while (active < 3 && cursor < indices.length) {
+        (function (index) {
+          active++;
+          api.sceneDetails(credentials, target.scenes[index].id,
+            function (error, detail) { finishOne(index, error, detail); });
+        })(indices[cursor++]);
       }
     }
     pump();
+  }
+
+  function enrichScenePreviews(credentials, target) {
+    hydrateScenePreviews(credentials, target, null, true);
   }
 
   function sendSnapshot(snapshotState) {
@@ -178,7 +223,24 @@ function create(options) {
       }
       parsed.selectedRoom = selectedRoomIndex(parsed.rooms);
       storage.setSelectedRoomId(parsed.rooms[parsed.selectedRoom].id);
-      callback(null, parsed);
+      // The remembered room is the first screen the user sees. Resolve its
+      // v1 scene definitions before READY so neither its active marker nor its
+      // gradient visibly changes a moment after launch. Other rooms continue
+      // hydrating in the background.
+      hydrateScenePreviews(credentials, parsed, function (scene) {
+        return scene.roomIndex === parsed.selectedRoom;
+      }, false, function () { callback(null, parsed); });
+    });
+  }
+
+  function setActiveScene(roomIndex, sceneIndex) {
+    if (!model) return;
+    model.scenes.forEach(function (scene, index) {
+      if (scene.roomIndex !== roomIndex) return;
+      var next = index === sceneIndex;
+      if (scene.active === next) return;
+      scene.active = next;
+      sendScene(scene, index);
     });
   }
 
@@ -342,7 +404,10 @@ function create(options) {
     var next = !room.on;
     api.setGroupedLight(storage.credentials(), room.groupedLightId,
       {on: {on: next}}, function (error) {
-        if (!error) room.on = next;
+        if (!error) {
+          room.on = next;
+          setActiveScene(index, -1);
+        }
         actionResult(requestId, !error, index);
       });
   }
@@ -354,10 +419,7 @@ function create(options) {
       model.rooms[scene.roomIndex].groupedLightId, function (error) {
       if (!error && model.rooms[scene.roomIndex]) {
         model.rooms[scene.roomIndex].on = true;
-        model.scenes.forEach(function (candidate) {
-          if (candidate.roomIndex === scene.roomIndex) candidate.active = false;
-        });
-        scene.active = true;
+        setActiveScene(scene.roomIndex, index);
       }
       actionResult(requestId, !error, scene.roomIndex);
       if (!error && api.resources) {
@@ -383,6 +445,7 @@ function create(options) {
         if (!error) {
           room.on = true;
           room.brightness = level;
+          setActiveScene(index, -1);
         }
         actionResult(requestId, !error, index);
       });

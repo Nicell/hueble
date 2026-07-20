@@ -147,3 +147,54 @@ test("maps Hue v1 rooms and scenes for the client-only HTTP path", () => {
   assert.equal(parsed.scenes[0].roomIndex, 0);
   assert.equal(parsed.scenes[0].colors.length, 2);
 });
+
+test("infers the active Hue v1 scene from live light states", () => {
+  const parsed = hueApi.parseResources({
+    groups: {
+      "2": {name: "Bedroom", type: "Room", lights: ["1", "2"],
+            state: {any_on: true}, action: {on: true, bri: 180}}
+    },
+    lights: {
+      "1": {state: {on: true, reachable: true, bri: 180,
+                    xy: [0.55, 0.4], colormode: "xy"}},
+      "2": {state: {on: true, reachable: true, bri: 101,
+                    ct: 350, colormode: "ct"}}
+    },
+    scenes: {
+      "scene-bright": {name: "Bright", group: "2", lightstates: {
+        "1": {on: true, bri: 254, ct: 250},
+        "2": {on: true, bri: 254, ct: 250}
+      }},
+      "scene-relax": {name: "Relax", group: "2", lightstates: {
+        "1": {on: true, bri: 180, xy: [0.55, 0.4]},
+        "2": {on: true, bri: 100, ct: 350}
+      }}
+    }
+  });
+
+  assert.equal(parsed.scenes.find(scene => scene.name === "Relax").active, true);
+  assert.equal(parsed.scenes.find(scene => scene.name === "Bright").active, false);
+});
+
+test("does not claim a v1 scene after the room was manually adjusted", () => {
+  const parsed = hueApi.parseResources({
+    groups: {"2": {name: "Bedroom", type: "Room"}},
+    lights: {"1": {state: {on: true, bri: 140, ct: 350,
+                             colormode: "ct"}}},
+    scenes: {"scene-relax": {name: "Relax", group: "2", lightstates: {
+      "1": {on: true, bri: 180, ct: 350}
+    }}}
+  });
+
+  assert.equal(parsed.scenes[0].active, false);
+});
+
+test("renders hue/saturation and dimming-only v1 scene previews", () => {
+  const colors = hueApi.v1ScenePreviewColors({lightstates: {
+    "1": {on: true, bri: 200, hue: 50000, sat: 220},
+    "2": {on: true, bri: 100}
+  }});
+
+  assert.equal(colors.length, 2);
+  colors.forEach(color => assert.ok(color >= 0 && color <= 0xffffff));
+});

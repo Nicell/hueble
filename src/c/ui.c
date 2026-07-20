@@ -564,9 +564,10 @@ static void draw_light_row(GContext *ctx, GRect bounds, GRect row,
 }
 
 static void draw_scene_row(GContext *ctx, GRect row,
-                           const HuebleScene *scene, bool expanded,
+                           const HuebleScene *scene, bool has_scenes,
+                           bool expanded,
                            uint16_t reveal) {
-  const char *name = scene ? scene->name : "No scenes";
+  const char *name = scene ? scene->name : has_scenes ? "Choose" : "No scenes";
   if (!expanded || reveal < 225) {
     char label[HUEBLE_NAME_LENGTH + 16];
     snprintf(label, sizeof(label), "Scene  ·  %s  >", name);
@@ -626,6 +627,7 @@ static void draw_control(GContext *ctx, GRect bounds, const AppState *state,
                  state, transition,
                  phase, feedback);
   draw_scene_row(ctx, layout.rows[FOCUS_SCENE], current_scene(state),
+                 app_state_visible_scene_count(state) > 0,
                  state->focus == FOCUS_SCENE, transition);
   for (int index = 0; index < 2; index++) {
     int y = layout.rows[index].origin.y + layout.rows[index].size.h;

@@ -213,6 +213,25 @@ function mirekToRgb(mirek) {
                   255 - 165 * amount);
 }
 
+function hueSatToRgb(hue, saturation, brightness) {
+  if (hue === undefined || saturation === undefined) return null;
+  var h = ((hue % 65536) + 65536) % 65536 * 6 / 65536;
+  var s = clamp(saturation, 0, 254) / 254;
+  var v = clamp(brightness === undefined ? 178 : brightness, 1, 254) / 254;
+  var sector = Math.floor(h);
+  var fraction = h - sector;
+  var p = v * (1 - s);
+  var q = v * (1 - s * fraction);
+  var t = v * (1 - s * (1 - fraction));
+  var channels = sector === 0 ? [v, t, p] :
+                 sector === 1 ? [q, v, p] :
+                 sector === 2 ? [p, v, t] :
+                 sector === 3 ? [p, q, v] :
+                 sector === 4 ? [t, p, v] : [v, p, q];
+  return rgbValue(channels[0] * 255, channels[1] * 255,
+                  channels[2] * 255);
+}
+
 function scenePreviewColors(scene) {
   var colors = [];
   function add(color) {
@@ -256,8 +275,90 @@ function v1ScenePreviewColors(scene) {
     if (Array.isArray(state.xy) && state.xy.length >= 2)
       add(xyToRgb({x: state.xy[0], y: state.xy[1]}, brightness));
     else if (state.ct) add(mirekToRgb(state.ct));
+    else if (state.hue !== undefined && state.sat !== undefined)
+      add(hueSatToRgb(state.hue, state.sat, state.bri));
+    else if (state.bri !== undefined) {
+      // Dimmable-only lights have no color data. A brightness-scaled neutral
+      // swatch is more truthful (and more useful) than a missing-gradient
+      // placeholder.
+      var level = 55 + state.bri * 200 / 254;
+      add(rgbValue(level, level, level));
+    }
   });
   return colors;
+}
+
+function circularDistance(left, right, period) {
+  var difference = Math.abs(left - right) % period;
+  return Math.min(difference, period - difference);
+}
+
+// V1 does not expose a scene status resource. Infer a static active scene by
+// comparing the scene's stored light states with the bridge's live states.
+// Small tolerances account for bridge rounding without treating a manually
+// adjusted room as though it were still on a scene.
+function v1SceneMatchScore(scene, lights) {
+  var expectedLights = scene &&
+    (scene.v1Lightstates || scene.lightstates) || {};
+  var ids = Object.keys(expectedLights);
+  if (!ids.length) return null;
+  var score = 0;
+  for (var index = 0; index < ids.length; index++) {
+    var expected = expectedLights[ids[index]] || {};
+    var light = lights && lights[String(ids[index])];
+    var actual = light && light.state;
+    if (!actual || actual.reachable === false) return null;
+    if (expected.on !== undefined && !!expected.on !== !!actual.on) return null;
+    // Color and brightness values are retained by Hue while a light is off,
+    // so power is the only meaningful comparison for an off scene light.
+    if (expected.on === false) continue;
+    if (expected.bri !== undefined) {
+      var briDifference = Math.abs(expected.bri - actual.bri);
+      if (actual.bri === undefined || briDifference > 3) return null;
+      score += briDifference;
+    }
+    if (Array.isArray(expected.xy) && expected.xy.length >= 2) {
+      if (!Array.isArray(actual.xy) || actual.xy.length < 2 ||
+          (actual.colormode && actual.colormode !== "xy")) return null;
+      var xDifference = Math.abs(expected.xy[0] - actual.xy[0]);
+      var yDifference = Math.abs(expected.xy[1] - actual.xy[1]);
+      if (xDifference > 0.012 || yDifference > 0.012) return null;
+      score += Math.round((xDifference + yDifference) * 1000);
+    } else if (expected.ct !== undefined) {
+      var ctDifference = Math.abs(expected.ct - actual.ct);
+      if (actual.ct === undefined || ctDifference > 5 ||
+          (actual.colormode && actual.colormode !== "ct")) return null;
+      score += ctDifference;
+    } else if (expected.hue !== undefined || expected.sat !== undefined) {
+      var hueDifference = expected.hue === undefined ? 0 :
+        circularDistance(expected.hue, actual.hue, 65536);
+      var satDifference = expected.sat === undefined ? 0 :
+        Math.abs(expected.sat - actual.sat);
+      if ((expected.hue !== undefined && actual.hue === undefined) ||
+          (expected.sat !== undefined && actual.sat === undefined) ||
+          hueDifference > 800 || satDifference > 5 ||
+          (actual.colormode && actual.colormode !== "hs")) return null;
+      score += Math.round(hueDifference / 100) + satDifference;
+    }
+    if (expected.effect !== undefined && expected.effect !== actual.effect)
+      return null;
+  }
+  return score;
+}
+
+function inferV1ActiveScenes(scenes, lights) {
+  var bestByRoom = {};
+  (scenes || []).forEach(function (scene, index) {
+    scene.active = false;
+    var score = v1SceneMatchScore(scene, lights);
+    if (score === null) return;
+    var best = bestByRoom[scene.roomIndex];
+    if (!best || score < best.score)
+      bestByRoom[scene.roomIndex] = {index: index, score: score};
+  });
+  Object.keys(bestByRoom).forEach(function (room) {
+    scenes[bestByRoom[room].index].active = true;
+  });
 }
 
 function v1RoomPreviewColors(response, lightIds) {
@@ -305,10 +406,14 @@ function parseV1Resources(response) {
       roomIndex: roomIndex[roomId],
       name: scene.name || "Scene",
       active: false,
-      colors: v1ScenePreviewColors(scene)
+      colors: v1ScenePreviewColors(scene),
+      v1Lightstates: scene.lightstates || {},
+      v1DetailsLoaded: scene.lightstates !== undefined
     };
   }).sort(byName);
-  return {rooms: rooms, scenes: scenes};
+  var lights = response && response.lights ? response.lights : {};
+  inferV1ActiveScenes(scenes, lights);
+  return {rooms: rooms, scenes: scenes, v1Lights: lights};
 }
 
 function parseResources(response) {
@@ -360,5 +465,7 @@ module.exports = {
   create: create,
   parseResources: parseResources,
   v1ScenePreviewColors: v1ScenePreviewColors,
-  v1RoomPreviewColors: v1RoomPreviewColors
+  v1RoomPreviewColors: v1RoomPreviewColors,
+  v1SceneMatchScore: v1SceneMatchScore,
+  inferV1ActiveScenes: inferV1ActiveScenes
 };

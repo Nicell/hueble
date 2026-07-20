@@ -76,9 +76,12 @@ void app_state_set_scene(AppState *state, int index, const char *name,
   for (int color = 0; color < color_count; color++)
     scene->colors[color] = colors ? colors[color] : 0;
   copy_text(scene->name, sizeof(scene->name), name);
-  if (room_index >= 0 && room_index < HUEBLE_MAX_ROOMS &&
-      (active || state->selected_scene_by_room[room_index] < 0))
-    state->selected_scene_by_room[room_index] = (int8_t)index;
+  if (room_index >= 0 && room_index < HUEBLE_MAX_ROOMS) {
+    if (active)
+      state->selected_scene_by_room[room_index] = (int8_t)index;
+    else if (state->selected_scene_by_room[room_index] == index)
+      state->selected_scene_by_room[room_index] = -1;
+  }
 }
 
 void app_state_select_room(AppState *state, int index) {
@@ -152,5 +155,5 @@ int app_state_current_scene(const AppState *state) {
   if (scene >= 0 && scene < state->scene_count &&
       state->scenes[scene].present &&
       state->scenes[scene].room_index == state->selected_room) return scene;
-  return app_state_scene_at(state, 0);
+  return -1;
 }

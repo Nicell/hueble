@@ -18,7 +18,7 @@ int main(void) {
   assert(state.selected_room == 1);
   assert(app_state_visible_scene_count(&state) == 1);
   assert(app_state_scene_at(&state, 0) == 1);
-  assert(app_state_current_scene(&state) == 1);
+  assert(app_state_current_scene(&state) == -1);
 
   app_state_select_room(&state, 0);
   assert(app_state_visible_scene_count(&state) == 2);

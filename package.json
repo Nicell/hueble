@@ -2,7 +2,7 @@
   "name": "hueble",
   "description": "Control Philips Hue rooms and scenes from your Pebble.",
   "author": "Nick Winans",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "homepage": "https://github.com/Nicell/hueble",
   "repository": {
