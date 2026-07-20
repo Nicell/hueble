@@ -1,0 +1,16 @@
+build/
+node_modules/
+.lock-waf_*
+*.pbw
+.DS_Store
+pebble_screenshot_*.png
+
+# Keep the curated native store galleries; earlier UI iteration captures remain
+# available locally without becoming release artifacts.
+screenshots/*
+!screenshots/store/
+!screenshots/store/**
+screenshots/store/*-contact-sheet.png
+store-assets/source/repebble-*.png
+store-assets/concepts/
+__pycache__/

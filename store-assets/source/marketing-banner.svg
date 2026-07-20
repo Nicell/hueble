@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="720" height="320" viewBox="0 0 720 320">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#09171c"/>
+      <stop offset="0.55" stop-color="#05070a"/>
+      <stop offset="1" stop-color="#090510"/>
+    </linearGradient>
+    <linearGradient id="spectrum" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff5578"/>
+      <stop offset="0.18" stop-color="#ff9b43"/>
+      <stop offset="0.34" stop-color="#f5df57"/>
+      <stop offset="0.51" stop-color="#65d884"/>
+      <stop offset="0.67" stop-color="#34d8df"/>
+      <stop offset="0.83" stop-color="#5f82ef"/>
+      <stop offset="1" stop-color="#bc52c7"/>
+    </linearGradient>
+    <clipPath id="gabbro-screen"><circle cx="500" cy="160" r="83"/></clipPath>
+    <clipPath id="emery-screen"><rect x="591" y="89" width="127" height="153" rx="14"/></clipPath>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="7" stdDeviation="8" flood-color="#000" flood-opacity=".6"/>
+    </filter>
+  </defs>
+
+  <rect width="720" height="320" fill="url(#background)"/>
+  <rect x="0" y="312" width="720" height="8" fill="url(#spectrum)"/>
+
+  <!-- Embedded from the canonical store icon by the asset generator. -->
+  <image x="36" y="25" width="58" height="58"
+         xlink:href="icon.svg" preserveAspectRatio="xMidYMid meet"/>
+  <text x="106" y="68" fill="#f7f9fb"
+        font-family="SF Pro Display, Helvetica, Arial, sans-serif"
+        font-size="34" font-weight="750">Hueble</text>
+
+  <text x="36" y="151" fill="#f7f9fb"
+        font-family="SF Pro Display, Helvetica, Arial, sans-serif"
+        font-size="36" font-weight="720">Rooms and scenes.</text>
+  <text x="36" y="196" fill="#f7f9fb"
+        font-family="SF Pro Display, Helvetica, Arial, sans-serif"
+        font-size="36" font-weight="720">Right on your wrist.</text>
+  <text x="38" y="243" fill="#86eaf0"
+        font-family="SF Pro Text, Helvetica, Arial, sans-serif"
+        font-size="18" font-weight="600">Local. Fast. Watch-first.</text>
+
+  <g filter="url(#shadow)">
+    <image x="591" y="89" width="127" height="153"
+           xlink:href="../../screenshots/store/emery/04-scenes.png"
+           preserveAspectRatio="none" clip-path="url(#emery-screen)"/>
+    <image x="544" y="3" width="222" height="318"
+           xlink:href="repebble-emery.png" preserveAspectRatio="none"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <image x="417" y="77" width="166" height="166"
+           xlink:href="../../screenshots/store/gabbro/02-light.png"
+           preserveAspectRatio="none" clip-path="url(#gabbro-screen)"/>
+    <image x="378" y="-10" width="244" height="340"
+           xlink:href="repebble-gabbro.png" preserveAspectRatio="none"/>
+  </g>
+</svg>

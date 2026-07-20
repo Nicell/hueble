@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024"
+     viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="spectrum" x1="286" y1="220" x2="728" y2="674"
+                    gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff5578"/>
+      <stop offset="0.18" stop-color="#ff9b43"/>
+      <stop offset="0.34" stop-color="#f5df57"/>
+      <stop offset="0.51" stop-color="#65d884"/>
+      <stop offset="0.67" stop-color="#34d8df"/>
+      <stop offset="0.83" stop-color="#5f82ef"/>
+      <stop offset="1" stop-color="#bc52c7"/>
+    </linearGradient>
+    <linearGradient id="glass-highlight" x1="360" y1="250" x2="544" y2="530"
+                    gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" rx="220" fill="#07090e"/>
+
+  <!-- One continuous glass silhouette: round at the crown and tapered where
+       the lamp meets its base. -->
+  <path fill="url(#spectrum)" d="M512 142
+    C354 142 250 262 250 407
+    C250 510 301 579 350 634
+    C373 660 385 684 390 713
+    H634
+    C639 684 651 660 674 634
+    C723 579 774 510 774 407
+    C774 262 670 142 512 142Z"/>
+
+  <!-- A restrained reflection keeps the glass dimensional without adding
+       detail that disappears at the 80 px store size. -->
+  <path fill="url(#glass-highlight)" d="M350 445
+    C320 323 383 224 484 190
+    C403 260 381 360 408 462
+    C422 513 412 564 380 611
+    C369 594 354 576 339 557
+    C352 520 360 485 350 445Z"/>
+
+  <!-- Three simple white bands make the object unmistakably a bulb. -->
+  <rect x="378" y="742" width="268" height="54" rx="27" fill="#f7f9fb"/>
+  <rect x="396" y="812" width="232" height="54" rx="27" fill="#f7f9fb"/>
+  <path fill="#f7f9fb" d="M438 882H586V896
+    C586 938 553 965 512 965
+    C471 965 438 938 438 896Z"/>
+</svg>

@@ -1,0 +1,74 @@
+{
+  "name": "hueble",
+  "description": "Control Philips Hue rooms and scenes from your Pebble.",
+  "author": "Nick Winans",
+  "version": "1.0.0",
+  "license": "MIT",
+  "homepage": "https://github.com/Nicell/hueble",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nicell/hueble.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Nicell/hueble/issues"
+  },
+  "keywords": ["pebble-app"],
+  "private": true,
+  "scripts": {
+    "assets": "./scripts/generate_store_assets.sh",
+    "build": "pebble build",
+    "screenshots:gabbro": "./scripts/emulator.sh --platform gabbro store-gallery screenshots/store/gabbro",
+    "screenshots:emery": "./scripts/emulator.sh --platform emery store-gallery screenshots/store/emery",
+    "screenshots:store": "npm run screenshots:gabbro && npm run screenshots:emery",
+    "test": "node --test tests/*.test.js && npm run test:native",
+    "test:native": "cc -std=c11 -Wall -Wextra -Werror -Isrc/c src/c/app_state.c tests/native_test.c -o /tmp/hueble-native-tests && /tmp/hueble-native-tests"
+  },
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Hueble",
+    "uuid": "414b4d85-a237-48e1-8ea1-68327e4dd740",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["gabbro", "emery"],
+    "watchapp": {
+      "watchface": false
+    },
+    "projectType": "native",
+    "messageKeys": {
+      "COMMAND": 1,
+      "REQUEST_ID": 2,
+      "STATE": 3,
+      "STATUS_TEXT": 4,
+      "ERROR_CODE": 5,
+      "BRIDGE_NAME": 6,
+      "ROOM_COUNT": 7,
+      "ROOM_INDEX": 8,
+      "ROOM_NAME": 9,
+      "ROOM_ON": 10,
+      "ROOM_BRIGHTNESS": 11,
+      "SELECTED_ROOM": 12,
+      "SCENE_COUNT": 13,
+      "SCENE_INDEX": 14,
+      "SCENE_NAME": 15,
+      "SCENE_ROOM_INDEX": 16,
+      "ACTION_RESULT": 17,
+      "ACTION_VALUE": 18,
+      "SCENE_ACTIVE": 19,
+      "SCENE_COLOR_COUNT": 20,
+      "SCENE_COLOR_0": 21,
+      "SCENE_COLOR_1": 22,
+      "SCENE_COLOR_2": 23,
+      "SCENE_COLOR_3": 24
+    },
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "MENU_ICON",
+          "file": "menu-icon.png",
+          "menuIcon": true
+        }
+      ]
+    }
+  }
+}
